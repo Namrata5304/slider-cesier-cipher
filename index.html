@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Slider-based Caesar Cipher</title>
+<style>
+  body {font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; max-width:900px; margin:40px auto; padding:0 16px; color:#111;}
+  h1 {font-size:1.6rem; margin-bottom:4px;}
+  .card{border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.08); padding:18px; margin-top:14px;}
+  label {display:block; margin:10px 0 6px; font-weight:600;}
+  textarea {width:100%; min-height:110px; padding:10px; border-radius:8px; border:1px solid #ddd; resize:vertical;}
+  .row {display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+  .controls {display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px;}
+  input[type="range"] {width:260px;}
+  .muted {color:#666; font-size:0.9rem;}
+  button{padding:8px 12px; border-radius:8px; border:none; background:#005fcc; color:white; cursor:pointer;}
+  button.secondary{background:#f1f1f1; color:#111;}
+  .output {white-space:pre-wrap; background:#fafafa; padding:10px; border-radius:8px; border:1px dashed #e5e5e5; min-height:80px;}
+  footer{margin-top:16px; font-size:0.9rem; color:#666;}
+</style>
+</head>
+<body>
+  <h1>Slider-based Caesar cipher</h1>
+  <div class="card">
+    <label for="inputText">Input text</label>
+    <textarea id="inputText" placeholder="Type or paste text here...">Hello, Slider Caesar!</textarea>
+
+    <div class="controls">
+      <div>
+        <label for="shiftRange">Shift: <span id="shiftValue">3</span></label>
+        <input id="shiftRange" type="range" min="0" max="25" value="3" />
+        <div class="muted">Use the slider to change the shift value (0–25).</div>
+      </div>
+
+      <div style="margin-left:auto;">
+        <label>Mode</label>
+        <div class="row">
+          <label><input type="radio" name="mode" value="encrypt" checked /> Encrypt</label>
+          <label><input type="radio" name="mode" value="decrypt" /> Decrypt</label>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label><input type="checkbox" id="preserveCase" checked /> Preserve case (A–Z, a–z only)</label>
+      <label><input type="checkbox" id="onlyLetters" /> Shift letters only (non-letters preserved)</label>
+    </div>
+
+    <div style="margin-top:14px;">
+      <label>Output</label>
+      <div id="output" class="output"></div>
+    </div>
+
+    <div style="margin-top:12px;" class="row">
+      <button id="copyBtn">Copy output</button>
+      <button id="swapBtn" class="secondary">Swap input/output</button>
+      <button id="clearBtn" class="secondary">Clear input</button>
+    </div>
+  </div>
+
+  <footer>Only A–Z and a–z are shifted. Non-letter characters (digits, punctuation, spaces) are unchanged.</footer>
+
+<script>
+/* Caesar shift for single character code */
+function shiftChar(ch, shift) {
+  const code = ch.charCodeAt(0);
+  // A-Z
+  if (code >= 65 && code <= 90) {
+    return String.fromCharCode(((code - 65 + shift + 26) % 26) + 65);
+  }
+  // a-z
+  if (code >= 97 && code <= 122) {
+    return String.fromCharCode(((code - 97 + shift + 26) % 26) + 97);
+  }
+  // others unchanged
+  return ch;
+}
+
+function caesar(text, shift, mode) {
+  // mode: 'encrypt' or 'decrypt'
+  const s = (mode === 'decrypt') ? (-shift) : shift;
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    out += shiftChar(text[i], s);
+  }
+  return out;
+}
+
+// UI wiring
+const inputText = document.getElementById('inputText');
+const shiftRange = document.getElementById('shiftRange');
+const shiftValue = document.getElementById('shiftValue');
+const output = document.getElementById('output');
+const copyBtn = document.getElementById('copyBtn');
+const swapBtn = document.getElementById('swapBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+function currentMode() {
+  return document.querySelector('input[name="mode"]:checked').value;
+}
+
+function updateOutput() {
+  const shift = parseInt(shiftRange.value, 10) || 0;
+  shiftValue.textContent = shift;
+  const mode = currentMode();
+  const inText = inputText.value;
+  const cipher = caesar(inText, shift, mode);
+  output.textContent = cipher;
+}
+
+// events
+shiftRange.addEventListener('input', updateOutput);
+inputText.addEventListener('input', updateOutput);
+document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', updateOutput));
+copyBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    copyBtn.textContent = 'Copied!';
+    setTimeout(()=> copyBtn.textContent = 'Copy output', 1000);
+  } catch (e) {
+    copyBtn.textContent = 'Copy failed';
+    setTimeout(()=> copyBtn.textContent = 'Copy output', 1200);
+  }
+});
+swapBtn.addEventListener('click', () => {
+  const temp = inputText.value;
+  inputText.value = output.textContent;
+  updateOutput();
+});
+clearBtn.addEventListener('click', () => { inputText.value = ''; updateOutput(); });
+
+// initial render
+updateOutput();
+</script>
+</body>
+</html>
